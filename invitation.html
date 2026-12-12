@@ -1242,7 +1242,7 @@ body{font-family:var(--font-body);color:var(--text);min-height:100dvh;overflow-x
 .vt13-corner svg{display:block;width:100%;height:auto}
 .vt13-corner.tl{top:0;left:0}
 .vt13-corner.br{bottom:0;right:0;transform:rotate(180deg)}
-.vt13-leaves{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
+.vt13-leaves{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:40}
 
 /* Mobile adjustments */
 @media (max-width: 480px) {
@@ -3511,7 +3511,7 @@ function initLeafFall(heroEl) {
   if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const canvas = document.createElement('canvas');
   canvas.className = 'vt13-leaves';
-  heroEl.appendChild(canvas);
+  document.body.appendChild(canvas);
   const ctx = canvas.getContext('2d');
   const cols = ['#7F9F8A', '#9BB5A2', '#B8975A', '#6F8F7B', '#C9B27C'];
   let W = 0, H = 0;
@@ -3530,9 +3530,11 @@ function initLeafFall(heroEl) {
     l.a = 0.55 + Math.random() * 0.35;
   }
   function resize() {
+    const nw = window.innerWidth, nh = window.innerHeight;
+    if (W && Math.abs(nw - W) < 2 && Math.abs(nh - H) < 150) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    W = heroEl.offsetWidth || window.innerWidth;
-    H = heroEl.offsetHeight || window.innerHeight;
+    W = nw;
+    H = nh;
     canvas.width = W * dpr;
     canvas.height = H * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -3541,15 +3543,19 @@ function initLeafFall(heroEl) {
   for (let i = 0; i < 12; i++) leaves.push({});
   resize();
   window.addEventListener('resize', resize, { passive: true });
-  let running = false, visible = true, last = 0;
+  let running = false, visible = true, last = 0, lastSy = window.scrollY || 0;
   function frame(ts) {
     if (!running) return;
     const dt = Math.min((ts - last) / 1000, 0.05);
     last = ts;
     ctx.clearRect(0, 0, W, H);
+    const sy = window.scrollY || 0;
+    const dy = Math.max(-120, Math.min(120, sy - lastSy));
+    lastSy = sy;
     leaves.forEach(function(l) {
-      l.y += l.vy * dt; l.ph += l.sw * dt; l.rot += l.vr * dt;
+      l.y += l.vy * dt - dy * 0.3; l.ph += l.sw * dt; l.rot += l.vr * dt;
       if (l.y > H + 24) spawn(l, false);
+      if (l.y < -30) { l.y = H + 20; l.x = Math.random() * W; }
       const x = l.x + Math.sin(l.ph) * l.amp;
       ctx.save();
       ctx.translate(x, l.y);
@@ -3577,9 +3583,6 @@ function initLeafFall(heroEl) {
     const want = visible && !document.hidden;
     if (want && !running) { running = true; last = performance.now(); requestAnimationFrame(frame); }
     else if (!want) { running = false; }
-  }
-  if ('IntersectionObserver' in window) {
-    new IntersectionObserver(function(en) { visible = en[0].isIntersecting; setRunning(); }, { threshold: 0 }).observe(heroEl);
   }
   document.addEventListener('visibilitychange', setRunning);
   setRunning();
