@@ -1213,6 +1213,43 @@ body{font-family:var(--font-body);color:var(--text);min-height:100dvh;overflow-x
 [data-theme="8"] .t8-ev-btnwrap .location-btn{display:inline-flex;}
 [data-theme="8"] .t8-ev-divider{height:1px;width:60%;margin:24px auto;background:linear-gradient(90deg,transparent,var(--accent),transparent);opacity:0.6;}
 
+/* ═══════ THEME 13: BOTANICAL TICKET (light) ═══════ */
+[data-theme="13"]{--bg:#F8F5EC;--bg2:#EFEADB;--card:#FAF6EA;--accent:#B8975A;--accent2:#6F8F7B;--vt-accent:#9A5F68;--glow:rgba(184,151,90,0.28);--text:#34402F;--text2:#6B7C6A;--text3:#9AA48F;--border:rgba(184,151,90,0.3);--merge-glow:radial-gradient(ellipse at center,rgba(184,151,90,0.5) 0%,rgba(111,143,123,0.2) 45%,transparent 70%);--section-bg:rgba(111,143,123,0.07);}
+[data-theme="13"] .bg-layer{background:#F8F5EC}
+[data-theme="13"] .hero{padding-top:0 !important;min-height:100vh;min-height:100dvh}
+[data-theme="13"] .hero-tag{display:none !important}
+[data-theme="13"] .arena,[data-theme="13"] .couple-name-block,[data-theme="13"] .scroll-down-hint{display:none !important}
+[data-theme="13"] .vt-hero{display:block;background:#F4EFE2}
+[data-theme="13"] .vt-bg{filter:saturate(0.9) brightness(1.05)}
+[data-theme="13"] .vt-grain{opacity:0.1}
+[data-theme="13"] .vt-vignette{background:radial-gradient(ellipse at center,rgba(248,245,236,0.55) 0%,rgba(244,239,226,0.92) 100%)}
+[data-theme="13"] #vtDustCanvas{display:none}
+[data-theme="13"] .vt-ticket{filter:drop-shadow(0 16px 40px rgba(70,85,60,0.28))}
+[data-theme="13"] .vt-ticket-body{background-color:#FBF7EC;box-shadow:inset 0 0 0 1px rgba(184,151,90,0.4)}
+[data-theme="13"] .vt-perf-top path,[data-theme="13"] .vt-perf-bot path{fill:#FBF7EC}
+[data-theme="13"] .vt-eyebrow,[data-theme="13"] .vt-month-name,[data-theme="13"] .vt-cal-month-label,[data-theme="13"] .vt-venue-label{color:#B8975A}
+[data-theme="13"] .vt-names{color:#34402F}
+[data-theme="13"] .vt-date-code{color:#5E6B58}
+[data-theme="13"] .vt-cal-day{color:#34402F}
+[data-theme="13"] .vt-cal-day.vt-today{color:#FBF7EC}
+[data-theme="13"] .vt-dots span{background:#6F8F7B}
+[data-theme="13"] .vt-date-secondary{border-bottom-color:rgba(184,151,90,0.45)}
+[data-theme="13"] .vt-venue-label{border-top-color:rgba(184,151,90,0.45)}
+[data-theme="13"] .preshoot-section{display:none!important}
+[data-theme="13"] .vt-stack-section{display:block}
+[data-theme="13"] .vt-stack-header,[data-theme="13"] .vt-stack-counter{color:#B8975A}
+[data-theme="13"] .vt-stack-hint{color:#6F8F7B}
+[data-theme="13"] .vt-stack-card{box-sizing:border-box;border:6px solid #FBF7EC;box-shadow:0 8px 28px rgba(70,85,60,0.25)}
+[data-theme="13"] .vt-stack-card img{filter:none}
+[data-theme="13"] .rsvp-submit{background:#6F8F7B;box-shadow:0 8px 24px rgba(111,143,123,0.3)}
+[data-theme="13"] .rsvp-submit:hover{background:#5B7B6F}
+[data-theme="13"] .family-card{border-top:2px solid var(--accent)}
+.vt13-corner{position:absolute;width:min(46vw,200px);z-index:3;pointer-events:none}
+.vt13-corner svg{display:block;width:100%;height:auto}
+.vt13-corner.tl{top:0;left:0}
+.vt13-corner.br{bottom:0;right:0;transform:rotate(180deg)}
+.vt13-leaves{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
+
 /* Mobile adjustments */
 @media (max-width: 480px) {
   .tg-dock { height: 48dvh; }
@@ -1758,6 +1795,9 @@ function handleThemeSpecificUI(themeId) {
   if (themeId === 6) {
     window._disableSwipe = true;
   }
+  if (themeId === 13) {
+    window._disableSwipe = true;
+  }
 }
 function preloadCriticalImages(data) {
   return new Promise((resolve) => {
@@ -1925,6 +1965,7 @@ function render(d) {
   initPaperGardenReveal(d);
   initPaperGardenTimeline(d);
   if (parseInt(d.template_id) === 6) initVintageTicket(d);
+  if (parseInt(d.template_id) === 13) { initVintageTicket(d); initLeafFall(document.getElementById('vtHero')); }
   if (parseInt(d.template_id) === 10) initCustomTheme1(d);
 }
 
@@ -2029,6 +2070,10 @@ function loadPreshoot(d) {
   preshootPhotos = photos;
 
   if (parseInt(d.template_id) === 6) {
+    if (photos.length) initVtStack(photos, d.preshoot_title);
+    return;
+  }
+  if (parseInt(d.template_id) === 13) {
     if (photos.length) initVtStack(photos, d.preshoot_title);
     return;
   }
@@ -3436,6 +3481,118 @@ function initVtStack(photos, title) {
   }
 
   buildStack();
+}
+
+// Theme 13 (Botanical Ticket): corner eucalyptus sprigs + gently falling leaves
+function initLeafFall(heroEl) {
+  if (!heroEl || heroEl.dataset.leaves) return;
+  heroEl.dataset.leaves = '1';
+  const P = [[0, 0], [30, 50], [70, 95], [135, 150]];
+  const bez = function(t) {
+    const u = 1 - t;
+    return [0, 1].map(function(k) {
+      return u * u * u * P[0][k] + 3 * u * u * t * P[1][k] + 3 * u * t * t * P[2][k] + t * t * t * P[3][k];
+    });
+  };
+  const greens = ['#7F9F8A', '#9BB5A2', '#6F8F7B'];
+  let shapes = '<path d="M0,0 C30,50 70,95 135,150" fill="none" stroke="#B8975A" stroke-width="1.6" stroke-linecap="round"/>';
+  for (let i = 1; i <= 8; i++) {
+    const t = i / 9, p = bez(t), q = bez(t + 0.01);
+    const ang = Math.atan2(q[1] - p[1], q[0] - p[0]);
+    const rx = Math.max(7, 17 - i * 1.1);
+    [-1, 1].forEach(function(side, k) {
+      const a = ang + side * 1.0;
+      const cx = (p[0] + Math.cos(a) * rx).toFixed(1);
+      const cy = (p[1] + Math.sin(a) * rx).toFixed(1);
+      shapes += '<ellipse cx="' + cx + '" cy="' + cy + '" rx="' + rx.toFixed(1) + '" ry="' + (rx * 0.72).toFixed(1) +
+        '" transform="rotate(' + (a * 180 / Math.PI).toFixed(1) + ' ' + cx + ' ' + cy + ')" fill="' + greens[(i + k) % 3] + '" opacity="0.92"/>';
+    });
+  }
+  const end = bez(1);
+  const ex = (end[0] + 8).toFixed(1), ey = (end[1] + 8).toFixed(1);
+  shapes += '<ellipse cx="' + ex + '" cy="' + ey + '" rx="9" ry="6.5" transform="rotate(48 ' + ex + ' ' + ey + ')" fill="#9BB5A2" opacity="0.92"/>';
+  ['tl', 'br'].forEach(function(pos) {
+    const c = document.createElement('div');
+    c.className = 'vt13-corner ' + pos;
+    c.innerHTML = '<svg viewBox="0 0 170 170" width="100%" xmlns="http://www.w3.org/2000/svg">' + shapes + '</svg>';
+    heroEl.appendChild(c);
+  });
+
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const canvas = document.createElement('canvas');
+  canvas.className = 'vt13-leaves';
+  heroEl.appendChild(canvas);
+  const ctx = canvas.getContext('2d');
+  const cols = ['#7F9F8A', '#9BB5A2', '#B8975A', '#6F8F7B', '#C9B27C'];
+  let W = 0, H = 0;
+  const leaves = [];
+  function spawn(l, initial) {
+    l.x = Math.random() * W;
+    l.y = initial ? Math.random() * H : -24;
+    l.s = 6 + Math.random() * 6;
+    l.vy = 20 + Math.random() * 22;
+    l.amp = 10 + Math.random() * 20;
+    l.ph = Math.random() * 6.283;
+    l.sw = 0.5 + Math.random() * 0.8;
+    l.rot = Math.random() * 6.283;
+    l.vr = (Math.random() - 0.5) * 1.4;
+    l.c = cols[Math.floor(Math.random() * cols.length)];
+    l.a = 0.55 + Math.random() * 0.35;
+  }
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = heroEl.offsetWidth || window.innerWidth;
+    H = heroEl.offsetHeight || window.innerHeight;
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    leaves.forEach(function(l) { spawn(l, true); });
+  }
+  for (let i = 0; i < 12; i++) leaves.push({});
+  resize();
+  window.addEventListener('resize', resize, { passive: true });
+  let running = false, visible = true, last = 0;
+  function frame(ts) {
+    if (!running) return;
+    const dt = Math.min((ts - last) / 1000, 0.05);
+    last = ts;
+    ctx.clearRect(0, 0, W, H);
+    leaves.forEach(function(l) {
+      l.y += l.vy * dt; l.ph += l.sw * dt; l.rot += l.vr * dt;
+      if (l.y > H + 24) spawn(l, false);
+      const x = l.x + Math.sin(l.ph) * l.amp;
+      ctx.save();
+      ctx.translate(x, l.y);
+      ctx.rotate(l.rot);
+      ctx.scale(0.55 + 0.45 * Math.abs(Math.cos(l.ph * 1.6)), 1);
+      ctx.globalAlpha = l.a;
+      ctx.fillStyle = l.c;
+      ctx.beginPath();
+      ctx.moveTo(0, -l.s);
+      ctx.quadraticCurveTo(l.s * 0.8, -l.s * 0.1, 0, l.s);
+      ctx.quadraticCurveTo(-l.s * 0.8, -l.s * 0.1, 0, -l.s);
+      ctx.fill();
+      ctx.globalAlpha = l.a * 0.5;
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 0.6;
+      ctx.beginPath();
+      ctx.moveTo(0, -l.s * 0.8);
+      ctx.lineTo(0, l.s * 0.8);
+      ctx.stroke();
+      ctx.restore();
+    });
+    requestAnimationFrame(frame);
+  }
+  function setRunning() {
+    const want = visible && !document.hidden;
+    if (want && !running) { running = true; last = performance.now(); requestAnimationFrame(frame); }
+    else if (!want) { running = false; }
+  }
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(function(en) { visible = en[0].isIntersecting; setRunning(); }, { threshold: 0 }).observe(heroEl);
+  }
+  document.addEventListener('visibilitychange', setRunning);
+  setRunning();
 }
 
 function initVtDust(heroEl) {
