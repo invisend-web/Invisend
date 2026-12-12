@@ -1235,12 +1235,6 @@ body{font-family:var(--font-body);color:var(--text);min-height:100dvh;overflow-x
 [data-theme="13"] .vt-dots span{background:#6F8F7B}
 [data-theme="13"] .vt-date-secondary{border-bottom-color:rgba(184,151,90,0.45)}
 [data-theme="13"] .vt-venue-label{border-top-color:rgba(184,151,90,0.45)}
-[data-theme="13"] .preshoot-section{display:none!important}
-[data-theme="13"] .vt-stack-section{display:block}
-[data-theme="13"] .vt-stack-header,[data-theme="13"] .vt-stack-counter{color:#B8975A}
-[data-theme="13"] .vt-stack-hint{color:#6F8F7B}
-[data-theme="13"] .vt-stack-card{box-sizing:border-box;border:6px solid #FBF7EC;box-shadow:0 8px 28px rgba(70,85,60,0.25)}
-[data-theme="13"] .vt-stack-card img{filter:none}
 [data-theme="13"] .rsvp-submit{background:#6F8F7B;box-shadow:0 8px 24px rgba(111,143,123,0.3)}
 [data-theme="13"] .rsvp-submit:hover{background:#5B7B6F}
 [data-theme="13"] .family-card{border-top:2px solid var(--accent)}
@@ -2070,10 +2064,6 @@ function loadPreshoot(d) {
   preshootPhotos = photos;
 
   if (parseInt(d.template_id) === 6) {
-    if (photos.length) initVtStack(photos, d.preshoot_title);
-    return;
-  }
-  if (parseInt(d.template_id) === 13) {
     if (photos.length) initVtStack(photos, d.preshoot_title);
     return;
   }
