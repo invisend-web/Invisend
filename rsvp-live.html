@@ -39,7 +39,7 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
 
 .content{max-width:900px;margin:0 auto;padding:28px 20px}
 
-.stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:28px}
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:28px}
 .stat{
   background:var(--glass);border:1px solid var(--border);
   border-radius:14px;padding:20px;text-align:center;
@@ -103,7 +103,7 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
 .empty{padding:48px;text-align:center;color:var(--text3);font-size:13px}
 
 @media(max-width:600px){
-  .stats-row{grid-template-columns:1fr}
+  .stats-row{grid-template-columns:repeat(2,1fr)}
   .header{padding:14px 16px}
   .content{padding:16px}
 }
@@ -136,6 +136,10 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
     <div class="stat">
       <div class="stat-val" style="color:var(--red)" id="sNo">0</div>
       <div class="stat-lbl">Not Attending</div>
+    </div>
+    <div class="stat">
+      <div class="stat-val" style="color:var(--yellow)" id="sGuests">0</div>
+      <div class="stat-lbl">Total Guests</div>
     </div>
   </div>
 
@@ -204,6 +208,7 @@ function render() {
   document.getElementById('sTotal').textContent = total;
   document.getElementById('sYes').textContent = yes;
   document.getElementById('sNo').textContent = no;
+  document.getElementById('sGuests').textContent = allRsvps.filter(r=>r.attendance==='yes').reduce((n,r)=>n+(r.guest_count||1),0);
 
   const yPct = total ? (yes/total*100).toFixed(1) : 0;
   const nPct = total ? (no/total*100).toFixed(1) : 0;
