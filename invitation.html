@@ -1247,15 +1247,18 @@ body{font-family:var(--font-body);color:var(--text);min-height:100dvh;overflow-x
 [data-theme="14"] #customBgWrap{display:none !important}
 .p14-track{position:relative;width:100%}
 .p14-sticky{position:sticky;top:0;height:100vh;height:100dvh;width:100%;overflow:hidden;background:#F3D5CF;display:flex;justify-content:center}
-.p14-stage{position:relative;height:100%;aspect-ratio:9/16;max-width:100%}
+.p14-stage{position:relative;height:100%;aspect-ratio:9/16;max-width:100%;overflow:hidden}
 .p14-stage canvas{display:block;width:100%;height:100%}
 .p14-hint{position:absolute;left:0;right:0;bottom:calc(22px + env(safe-area-inset-bottom,0px));text-align:center;font-family:var(--font-ui);font-size:11px;font-weight:600;letter-spacing:0.35em;text-transform:uppercase;color:rgba(255,255,255,0.95);text-shadow:0 1px 8px rgba(38,54,95,0.55);transition:opacity 0.5s ease;pointer-events:none;z-index:3}
 .p14-hint.gone{opacity:0}
-.p14-loader{position:fixed;inset:0;z-index:9999;background:linear-gradient(160deg,#F7DDD6 0%,#EBD9EA 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;transition:opacity 0.6s ease}
-.p14-loader.done{opacity:0;pointer-events:none}
-.p14-ring{width:46px;height:46px;border-radius:50%;border:2px solid rgba(38,54,95,0.15);border-top-color:#C9788A;animation:p14spin 1s linear infinite}
-.p14-pct{font-family:var(--font-ui);font-size:12px;font-weight:600;letter-spacing:0.2em;color:#26365F}
-@keyframes p14spin{to{transform:rotate(360deg)}}
+.p14-stage canvas.p14-blur{filter:blur(var(--p14-blur,26px));transform:scale(1.1);transition:filter 0.45s ease,transform 0.8s ease}
+.p14-stage canvas.p14-clearing{transform:scale(1)}
+.p14-stage canvas.p14-ready{filter:none !important;transform:none !important;transition:none !important}
+.p14-load{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;pointer-events:none;transition:opacity 0.5s ease}
+.p14-load.done{opacity:0}
+.p14-pct{font-family:var(--font-ui);font-size:34px;font-weight:300;letter-spacing:0.12em;color:#fff;text-shadow:0 2px 16px rgba(38,54,95,0.5)}
+.p14-bar{width:120px;height:2px;border-radius:2px;background:rgba(255,255,255,0.35);overflow:hidden}
+.p14-bar i{display:block;height:100%;background:#fff;transform:scaleX(0);transform-origin:left;transition:transform 0.3s ease}
 [data-theme="14"] .rsvp-submit{background:linear-gradient(135deg,#C9788A 0%,#5BA9B0 100%)}
 [data-theme="14"] .family-card{border-top:2px solid #C9788A}
 
@@ -3577,7 +3580,8 @@ function initLeafFall(heroEl) {
   setRunning();
 }
 
-// Theme 14 (Beach Walk): pinned hero, scroll scrubs through video frames on a canvas
+// Theme 14 (Beach Walk): pinned hero, scroll scrubs through video frames on a canvas.
+// Loading: the first frame shows blurred with a percentage; the blur clears as frames load.
 async function initPremiumBeach(d) {
   const host = document.getElementById('heroSection');
   if (!host || document.getElementById('p14Track')) return;
@@ -3586,18 +3590,14 @@ async function initPremiumBeach(d) {
   track.id = 'p14Track';
   track.className = 'p14-track';
   track.innerHTML =
-    '<div class="p14-sticky" id="p14Sticky"><div class="p14-stage" id="p14Stage"><canvas id="p14Canvas"></canvas></div>' +
-    '<div class="p14-hint" id="p14Hint">Scroll</div></div>';
+    '<div class="p14-sticky" id="p14Sticky"><div class="p14-stage" id="p14Stage"><canvas id="p14Canvas" class="p14-blur"></canvas></div>' +
+    '<div class="p14-load" id="p14Load"><div class="p14-pct" id="p14Pct">0%</div><div class="p14-bar"><i id="p14Bar"></i></div></div>' +
+    '<div class="p14-hint gone" id="p14Hint">Scroll</div></div>';
   host.insertAdjacentElement('beforebegin', track);
-  const loader = document.createElement('div');
-  loader.className = 'p14-loader';
-  loader.innerHTML = '<div class="p14-ring"></div><div class="p14-pct" id="p14Pct">0%</div>';
-  document.body.appendChild(loader);
   document.body.style.overflow = 'hidden';
 
   function fail() {
     track.remove();
-    loader.remove();
     host.style.display = 'block';
     document.body.style.overflow = '';
   }
@@ -3608,33 +3608,30 @@ async function initPremiumBeach(d) {
     if (!r.ok) throw new Error('manifest');
     man = await r.json();
   } catch (e) { return fail(); }
-  const N = man.count | 0;
-  if (N < 2) return fail();
+  const total = man.count | 0;
+  if (total < 2) return fail();
   const digits = man.digits || 4, ext = man.ext || 'webp';
-  const url = function(i) { return base + 'f' + String(i + 1).padStart(digits, '0') + '.' + ext; };
+  const ver = man.v ? '?v=' + man.v : '';
 
-  const frames = new Array(N);
-  let loaded = 0, nextIdx = 0;
-  const pct = document.getElementById('p14Pct');
-  function loadOne(i) {
-    return new Promise(function(res) {
-      const im = new Image();
-      im.decoding = 'async';
-      im.onload = function() { frames[i] = im; loaded++; pct.textContent = Math.round(loaded / N * 100) + '%'; res(); };
-      im.onerror = function() { loaded++; pct.textContent = Math.round(loaded / N * 100) + '%'; res(); };
-      im.src = url(i);
-    });
-  }
-  async function worker() { while (nextIdx < N) { const i = nextIdx++; await loadOne(i); } }
-  await Promise.all([0, 1, 2, 3, 4, 5].map(worker));
-  if (!frames.some(Boolean)) return fail();
+  // low-memory / data-saver phones: use every second frame
+  const lowEnd = (navigator.deviceMemory && navigator.deviceMemory <= 2) || (navigator.connection && navigator.connection.saveData);
+  const stride = lowEnd ? 2 : 1;
+  const list = [];
+  for (let k = 0; k < total; k += stride) list.push(k);
+  if (list[list.length - 1] !== total - 1) list.push(total - 1);
+  const N = list.length;
+  const url = function(i) { return base + 'f' + String(list[i] + 1).padStart(digits, '0') + '.' + ext + ver; };
 
   const sticky = document.getElementById('p14Sticky');
   const stage = document.getElementById('p14Stage');
   const cv = document.getElementById('p14Canvas');
   const hint = document.getElementById('p14Hint');
+  const loadBox = document.getElementById('p14Load');
+  const pct = document.getElementById('p14Pct');
+  const bar = document.getElementById('p14Bar');
   const ctx = cv.getContext('2d');
-  track.style.height = 'calc(100dvh + ' + Math.max(250, Math.min(520, Math.round(N * 4.5))) + 'dvh)';
+  const frames = new Array(N);
+  let loaded = 0, cur = 0, shown = -1;
 
   function nearest(f) {
     for (let k = 0; k < N; k++) {
@@ -3643,7 +3640,6 @@ async function initPremiumBeach(d) {
     }
     return null;
   }
-  let shown = -1;
   function draw(f) {
     const im = nearest(f);
     if (!im) return;
@@ -3652,19 +3648,55 @@ async function initPremiumBeach(d) {
     ctx.drawImage(im, (cw - w) / 2, (ch - h) / 2, w, h);
   }
   function fit() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const r = stage.getBoundingClientRect();
     cv.width = Math.max(2, Math.round(r.width * dpr));
     cv.height = Math.max(2, Math.round(r.height * dpr));
     shown = -1;
     draw(Math.round(cur));
   }
-  function progress() {
-    const total = track.offsetHeight - sticky.offsetHeight;
-    if (total <= 0) return 0;
-    return Math.min(1, Math.max(0, -track.getBoundingClientRect().top / total));
+  function setProgress() {
+    const p = loaded / N;
+    pct.textContent = Math.round(p * 100) + '%';
+    bar.style.transform = 'scaleX(' + p + ')';
+    cv.style.setProperty('--p14-blur', (26 * Math.pow(1 - p, 1.3)).toFixed(1) + 'px');
   }
-  let cur = progress() * (N - 1), active = true, looping = false;
+  function loadOne(i) {
+    return new Promise(function(res) {
+      const im = new Image();
+      im.decoding = 'async';
+      im.onload = function() { frames[i] = im; loaded++; setProgress(); res(); };
+      im.onerror = function() { loaded++; setProgress(); res(); };
+      im.src = url(i);
+    });
+  }
+
+  // first frame first, so the blurred picture appears right away
+  cv.style.setProperty('--p14-blur', '26px');
+  await loadOne(0);
+  if (!frames[0]) return fail();
+  fit();
+  let nextIdx = 1;
+  async function worker() { while (nextIdx < N) { const i = nextIdx++; await loadOne(i); } }
+  await Promise.all([0, 1, 2, 3, 4, 5].map(worker));
+
+  // 100%: clear the blur, hide the percentage, then unlock scrolling
+  cv.style.setProperty('--p14-blur', '0px');
+  cv.classList.add('p14-clearing');
+  loadBox.classList.add('done');
+  await new Promise(function(r) { setTimeout(r, 800); });
+  cv.classList.add('p14-ready');
+  loadBox.remove();
+  hint.classList.toggle('gone', window.scrollY > 20);
+
+  track.style.height = 'calc(100dvh + ' + Math.max(250, Math.min(520, Math.round(N * 4.5 * stride))) + 'dvh)';
+  function progress() {
+    const t = track.offsetHeight - sticky.offsetHeight;
+    if (t <= 0) return 0;
+    return Math.min(1, Math.max(0, -track.getBoundingClientRect().top / t));
+  }
+  cur = progress() * (N - 1);
+  let active = true, looping = false;
   fit();
   window.addEventListener('resize', function() {
     clearTimeout(fit._t);
@@ -3688,9 +3720,6 @@ async function initPremiumBeach(d) {
   window.addEventListener('scroll', function() {
     hint.classList.toggle('gone', window.scrollY > 20);
   }, { passive: true });
-
-  loader.classList.add('done');
-  setTimeout(function() { loader.remove(); }, 800);
   document.body.style.overflow = '';
 }
 
